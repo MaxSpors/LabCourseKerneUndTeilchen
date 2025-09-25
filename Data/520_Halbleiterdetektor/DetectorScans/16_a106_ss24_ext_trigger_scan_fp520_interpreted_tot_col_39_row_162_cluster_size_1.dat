@@ -1,0 +1,22 @@
+# ToT for pixel in column 39, row 162 and cluster size 1
+# 
+# Configuration:
+# {"comment": "", "col_span": [34, 45], "enable_tdc": true, "trigger_delay": 8, "trig_count": 0, "overwrite_enable_mask": false, "max_triggers": 500000, "trigger_rate_limit": 500, "scan_timeout": 3600, "reset_rx_on_error": false, "use_enable_mask_for_imon": true, "no_data_timeout": 10, "trigger_latency": 232, "row_span": [142, 193]}
+# 
+# ToT Counts
+ 0,        0
+ 1,        7
+ 2,       26
+ 3,        7
+ 4,        0
+ 5,        0
+ 6,        0
+ 7,        1
+ 8,        0
+ 9,        0
+10,        0
+11,        0
+12,        0
+13,        0
+14,        0
+15,        0
