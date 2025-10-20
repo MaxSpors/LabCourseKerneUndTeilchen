@@ -19,25 +19,17 @@ class fit:
         self.yerr = yerr
 
     def auto_round(self, value, error):
-        if error == 0:
-            return value, error
-
-        # Signifikante Stelle des Fehlers bestimmen
+        # get significant digit and exponent
         exponent = int(np.floor(np.log10(abs(error))))
         first_digit = error / (10 ** exponent)
 
-        # Entscheide: 1 oder 2 signifikante Stellen
+        # Decide: 1 or 2 significant digits
         sig_digits = 2 if first_digit < 3 else 1
-
-        # Anzahl Dezimalstellen berechnen
         decimal_places = sig_digits - exponent - 1
-
-        # Fehler runden
         rounded_error = round(error, decimal_places)
 
-        # Wert runden auf dieselbe Dezimalstelle
+        # round value to same decimal place
         rounded_value = round(value, decimal_places)
-
         return rounded_value, rounded_error
 
 
