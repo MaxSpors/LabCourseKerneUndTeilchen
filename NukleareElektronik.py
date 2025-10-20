@@ -19,6 +19,13 @@ class fit:
         self.yerr = yerr
 
     def auto_round(self, value, error):
+        # Handle edge cases
+        if error == 0 or np.isnan(error) or np.isinf(error):
+            return value, error
+        
+        if abs(error) < 1e-15:  # Very small errors
+            return value, error
+        
         # get significant digit and exponent
         exponent = int(np.floor(np.log10(abs(error))))
         first_digit = error / (10 ** exponent)
@@ -26,13 +33,14 @@ class fit:
         # Decide: 1 or 2 significant digits
         sig_digits = 2 if first_digit < 3 else 1
         decimal_places = sig_digits - exponent - 1
+        
+        # Ensure decimal_places is reasonable
+        decimal_places = max(0, min(decimal_places, 15))
+        
         rounded_error = round(error, decimal_places)
-
         # round value to same decimal place
         rounded_value = round(value, decimal_places)
         return rounded_value, rounded_error
-
-
 
     def print_fit_report(self, fit_result, fit_errors, param_names, chi_squared=None):
         print("-"*50)
@@ -47,7 +55,7 @@ class fit:
         if chi_squared is not None:
             print(f"reduced chi²: {chi_squared}")
                 
-    def perform_fit(self, model, initial_guess, plot=False, report=False):
+    def perform_fit(self, model, initial_guess, plot=False, report=False,number_sigmas=3):
         # Create ODR model function (takes parameters as first argument)
         def odr_model(params, x):
             return model(x, *params)
@@ -55,7 +63,7 @@ class fit:
         # Perform an ODR Fit to include errors in both x and y        
         odr_model_obj = odr.Model(odr_model)        
         # use initial guesses µ \pm 3σ to define the fit range
-        fitmask= (np.abs(self.x - initial_guess[1]) < 3 * initial_guess[2])
+        fitmask= (np.abs(self.x - initial_guess[1]) < number_sigmas * initial_guess[2])
         
         # Handle cases where errors are None
         x_errors = self.xerr[fitmask] if self.xerr is not None else None
@@ -82,8 +90,6 @@ class fit:
         return fit_result, fit_errors
 
 
-
-
 class P5Kit:
     
     # inherit properties from fit class
@@ -97,6 +103,11 @@ class P5Kit:
     def gaussian(self, x, A, mu, sigma, offset=0):
         """Gaussian function."""
         return A * np.exp(-0.5 * ((x - mu) / sigma) ** 2) + offset
+    
+    def double_gaussian(self, x, A1, mu1, sigma1, A2, mu2, sigma2, offset=0):
+        """Sum of two Gaussian functions."""
+        return (A1 * np.exp(-0.5 * ((x - mu1) / sigma1) ** 2) + 
+                A2 * np.exp(-0.5 * ((x - mu2) / sigma2) ** 2) + offset)
     
     def FWHM_estimate(self, data):
         # make initial guess for the peak parameters
@@ -139,10 +150,40 @@ class P5Kit:
             sigma_electron=self.FWHM_estimate(self.data[ElectronPeak-100:ElectronPeak+100]-noise_level)
             
             return ElectronPeak, None, sigma_electron, None
-            
-            
+                     
+    def FindBariumPeaks(self,ratios=np.array([30.9,53.162,79.61,111.963,276,356,383])/30.9):
+        # not all Barium peaks are well resolved due to the energy resolution of the detector 
+        # -> where it is ambigous which peak is which, we use the more dominant one (see intensity in TheoreticalSpectrum_Ba.csv)
+        # the most dominant peak is assumed to be at 30.9 keV and is enhanced by the 30.6 keV peak
+        # note the 80.99 keV and the 30.973 keV peaks are in a cascade -> their energies add up to 111.963 keV
         
+        # also the ratios were pulled into the argument as they need to be changed. Higher energy lines are shifted -> trial and 
+        # error to find positions
         
+        peak30_pos= np.argmax(self.data)
+        peakspositions=peak30_pos*ratios
+        
+        intermediate_sigmas=[]
+        for pos in peakspositions:
+            intermediate_sigma=self.FWHM_estimate(self.data[int(pos)-100:int(pos)+100])
+            intermediate_sigmas.append(intermediate_sigma)
+        intermediate_sigmas=np.array(intermediate_sigmas)
+        
+        noise_levels=[]
+        for i, pos in enumerate(peakspositions):
+            noise_interval=self.data[int(pos)-1*int(np.floor(intermediate_sigmas[i])):int(pos)+1*int(np.floor(intermediate_sigmas[i]))]
+            noise_level= np.abs((noise_interval[0]+  noise_interval[-1]))/2
+            noise_levels.append(noise_level)
+        noise_levels=np.array(noise_levels)
+        
+        final_sigmas=[]
+        for i, pos in enumerate(peakspositions):
+            final_sigma=self.FWHM_estimate(self.data[int(pos)-100:int(pos)+100]-noise_levels[i])
+            final_sigmas.append(final_sigma)
+        final_sigmas=np.array(final_sigmas)
+        
+        return peakspositions, final_sigmas
+                
 
 
 
@@ -151,6 +192,8 @@ class P5Kit:
 
 
 if __name__ == "__main__":
+    """"
+    # Example usage: Fit the Na spectrum data
     data = np.array(pd.read_csv("Data/525_NuklElektronik/Spektrenmessungen/Natrium_Links1.txt", delimiter="\t")['Nummer'].values)
     x = np.arange(len(data))
     p5kit_instance = P5Kit(x, data,yerr=np.sqrt(data))
@@ -181,6 +224,53 @@ if __name__ == "__main__":
     plt.ylabel("Counts")
     plt.grid(True, which='both', linestyle='--', linewidth=0.5, alpha=0.7)    
     plt.legend()
-    plt.show()
+    plt.show()"""
 
+    # Example usage: Plot the theoretical Barium spectrum
+    data=np.array(pd.read_csv("Data/525_NuklElektronik/Spektrenmessungen/Barium_Rechts 1.txt", delimiter="\t")['Nummer'].values)
+    x = np.arange(len(data))
+    p5kit_instance = P5Kit(x, data,yerr=np.sqrt(data))
+
+    peak_positions, peak_sigmas = p5kit_instance.FindBariumPeaks(ratios=np.array([30.9,53.162,79.61,111.963,276,356-20,383-20])/30.9)
+    number_of_sigmas=np.array([7,3,3,3,2,5,40])  # more sigmas for the higher energy peaks as they are less well resolved
+    # title will be omitted as this should be done in the caption either way
+    plt.figure()
+    plt.errorbar(x, data, yerr=np.sqrt(data), fmt='.', label='Data', color='lightgray', ecolor='lightgray', elinewidth=0.1, capsize=0.1, alpha=0.03)
     
+    # Fit individual peaks for the first 5 peaks
+    for i, (peak_pos, peak_sigma) in enumerate(zip(peak_positions[:5], peak_sigmas[:5])):
+        initial_guess = [data[int(peak_pos)], peak_pos, peak_sigma, 0]
+        fit_result, fit_errors = p5kit_instance.fit_instance.perform_fit(
+            p5kit_instance.gaussian,
+            initial_guess,
+            plot=True,
+            report=True,
+            number_sigmas=number_of_sigmas[i]
+        )
+    
+    # Fit the last two peaks together as a double Gaussian
+    if len(peak_positions) >= 7:
+        # Use the last two peaks (356.01 and 383.84 keV)
+        peak_pos1, peak_sigma1 = peak_positions[-2], peak_sigmas[-2]
+        peak_pos2, peak_sigma2 = peak_positions[-1], peak_sigmas[-1]
+        
+        # Initial guess for double Gaussian: [A1, mu1, sigma1, A2, mu2, sigma2, offset]
+        initial_guess_double = [
+            data[int(peak_pos1)], peak_pos1, peak_sigma1,  # First peak
+            data[int(peak_pos2)], peak_pos2, peak_sigma2,  # Second peak
+            0  # offset
+        ]
+        
+        fit_result_double, fit_errors_double = p5kit_instance.fit_instance.perform_fit(
+            p5kit_instance.double_gaussian,
+            initial_guess_double,
+            plot=True,
+            report=True,
+            number_sigmas=number_of_sigmas[-1]
+        )
+
+    plt.xlabel("Channel")
+    plt.ylabel("Counts")
+    plt.grid(True, which='both', linestyle='--', linewidth=0.5, alpha=0.7)
+    plt.legend()
+    plt.show()
