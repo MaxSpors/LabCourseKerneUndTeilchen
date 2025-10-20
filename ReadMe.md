@@ -28,7 +28,7 @@ _Addendum: Zusätzlich  zu den Protokollen geben wir hier das LaTeX-Template daz
 Oxford University Press, 2020.
 
 
-_Anmerkung:_ Der Wermes ist von alle denen das Beste und Vollständigste Buch. Der Tavernier ist das Schlechteste.
+_Anmerkung:_ Der Wermes ist von allen das beste Buch. Der Tavernier ist das Schlechteste.
 Leo ist alt und Knoll ist sehr lang, dafür aber sehr hochwertig. Falls gewünscht kann mein 'Physics of Particle Detectors'- Mitschrieb genutzt werden, da die Inhalte aller dieser Bücher auf das Wesentliche runtergebrochen wurden mit Zitationen zu weiteren Büchern und Papern.
 
 
@@ -101,3 +101,9 @@ _Anmerkung: Eine Sammlung meiner Vorbereitungen - inklusive erwarteter Signalfor
     4. Die Compton-Edge kann gefittet werden über eine Faltung der Klein-Nishina-Formel und einem gaussian für die Energieauflösung (da gibt es ein preprint für aber das ist bullshit weil der Formelsatz schon echt mies ist)
     5. Escape-Peaks (sofern vorhanden) sollten theoretisch über dasselbe modell fitbar sein wie der Photopeak.
 
+
+
+**Anmerkungen zu den Spektren**
+
+1. $^{22}\text{Na}$ zerfällt über $\beta^{+}$ Zerfälle, so dass zwei antiparallele Photonenpaare emittiert werden. Im Allgemeinen geht der Decay dann in den $\text{Ne}^{2*}$ über, was ne zweite Relaxation mit ner Linie bei 1275 keV erzeugt. (H. Daniel,Die formen der β-spektren von Na22, Na24 und P32, 1958)
+2. Der attenuation coefficient eines NaI- Kristalls liegt bei der 1275 keV bei ~ 5.086E-02 cm²/g (Berger, et al., XCOM), was eine attenuation length (1/e threshold für Absorptionswahrscheinlichkeit) von ~ 4 cm. Der Szintillator ist kleiner, sodass ein erheblicher Beitrag zum Comptonkontinuum zu erwarten ist.
